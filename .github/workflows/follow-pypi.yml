@@ -1,0 +1,63 @@
+name: Follow PyPI
+
+# Every day: when PyPI has a newer fuck-data-brokers, point the formula at it, install it from source, run its test
+# and audit, and commit only when all of that passes. It pushes with this repository's own token; no secrets.
+
+on:
+  schedule:
+    - cron: '41 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: follow-pypi
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Point the formula at the newest release
+        id: bump
+        run: |
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          import json, re, urllib.request
+
+          FORMULA = 'Formula/fuck-data-brokers.rb'
+          with urllib.request.urlopen('https://pypi.org/pypi/fuck-data-brokers/json', timeout=30) as response:  # nosec B310
+              project = json.load(response)
+          sdist = next(file for file in project['urls'] if file['packagetype'] == 'sdist')
+          with open(FORMULA, encoding='utf-8') as file:
+              text = file.read()
+          new = re.sub(r'(?m)^  url ".*"$', '  url "' + sdist['url'] + '"', text)
+          new = re.sub(r'(?m)^  sha256 ".*"$', '  sha256 "' + sdist['digests']['sha256'] + '"', new)
+          if new != text:
+              with open(FORMULA, 'w', encoding='utf-8', newline='\n') as file:
+                  file.write(new)
+              print('version=' + project['info']['version'])
+          EOF
+          cat "$GITHUB_OUTPUT"
+      - uses: Homebrew/actions/setup-homebrew@main
+        if: steps.bump.outputs.version != ''
+      - name: Install it from source, test and audit it
+        if: steps.bump.outputs.version != ''
+        run: |
+          brew tap-new --no-git local/check
+          brew trust --tap local/check
+          cp Formula/fuck-data-brokers.rb "$(brew --repository local/check)/Formula/"
+          brew install --build-from-source local/check/fuck-data-brokers
+          brew test local/check/fuck-data-brokers
+          brew audit --strict local/check/fuck-data-brokers
+      - name: Commit
+        if: steps.bump.outputs.version != ''
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qam "fuck-data-brokers $VERSION"
+          git push
