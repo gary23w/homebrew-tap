@@ -20,11 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # setup-homebrew taps this repository by replacing the workspace with a fresh fetch, so it runs before the
+      # checkout (which brings back push credentials) and before the formula is edited. The tap stays linked here.
+      - uses: Homebrew/actions/setup-homebrew@main
       - uses: actions/checkout@v7
       - name: Point the formula at the newest release
         id: bump
         run: |
-          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, re, urllib.request
 
           FORMULA = 'Formula/fuck-data-brokers.rb'
@@ -39,19 +42,17 @@ jobs:
               with open(FORMULA, 'w', encoding='utf-8', newline='\n') as file:
                   file.write(new)
               print('version=' + project['info']['version'])
-          EOF
+          PY
           cat "$GITHUB_OUTPUT"
-      - uses: Homebrew/actions/setup-homebrew@main
-        if: steps.bump.outputs.version != ''
       - name: Install it from source, test and audit it
         if: steps.bump.outputs.version != ''
         run: |
-          brew tap-new --no-git local/check
-          brew trust --tap local/check
-          cp Formula/fuck-data-brokers.rb "$(brew --repository local/check)/Formula/"
-          brew install --build-from-source local/check/fuck-data-brokers
-          brew test local/check/fuck-data-brokers
-          brew audit --strict local/check/fuck-data-brokers
+          brew trust --tap gary23w/tap
+          # The tap brew reads must be this checkout, with the new release in it.
+          cmp Formula/fuck-data-brokers.rb "$(brew --repository gary23w/tap)/Formula/fuck-data-brokers.rb"
+          brew install --build-from-source gary23w/tap/fuck-data-brokers
+          brew test gary23w/tap/fuck-data-brokers
+          brew audit --strict gary23w/tap/fuck-data-brokers
       - name: Commit
         if: steps.bump.outputs.version != ''
         env:
