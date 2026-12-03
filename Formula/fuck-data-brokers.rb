@@ -3,15 +3,15 @@ class FuckDataBrokers < Formula
 
   desc "Make data brokers delete you: deletion letters, reply reading and chasing"
   homepage "https://github.com/gary23w/f-ck_data_brokers"
-  url "https://files.pythonhosted.org/packages/84/13/b2eb698faf203bc2088f2e504bab107e7c6097f268c752032ae8dc350adc/fuck_data_brokers-1.0.0.post202612021111.tar.gz"
-  sha256 "0ee10c66432a315fe6f86fd75ea1386ced84f7bb26fef46f6772086945d9fd91"
+  url "https://files.pythonhosted.org/packages/f4/21/991910dd0d95da6399176769c3cb6b7148ff818049e24b6bbb68ca11d18f/fuck_data_brokers-1.0.0.post202612032026.tar.gz"
+  sha256 "edcb79270d3820370557054c700b6b28c3921ba2493025cbef39c228e939fda2"
   license "MIT"
 
   depends_on "python@3.14"
 
-  # One file and its lists, standard library only: nothing to build. The lists sit next to the script, where it looks.
+  # Standard library only: nothing to build. The launcher runs the package in src/, and the lists sit inside it.
   def install
-    libexec.install "fuck_data_brokers.py", "brokers.json", "more_brokers.json", "platforms.json", "learned.json"
+    libexec.install "fuck_data_brokers.py", "src"
     chmod 0755, libexec/"fuck_data_brokers.py"
     rewrite_shebang detected_python_shebang, libexec/"fuck_data_brokers.py"
     bin.install_symlink libexec/"fuck_data_brokers.py" => "fuck-data-brokers"
@@ -21,9 +21,10 @@ class FuckDataBrokers < Formula
     ENV["FDB_HOME"] = testpath/"fdb"
     assert_match "Make data brokers delete you", shell_output("#{bin}/fuck-data-brokers --help")
     assert_match "brokers_known", shell_output("#{bin}/fuck-data-brokers status")
-    # Loaded through the bin symlink, the script must still find its lists in libexec.
-    lists = "import runpy; g = runpy.run_path('#{bin}/fuck-data-brokers'); " \
-            "assert all(g[n].exists() for n in ('BUNDLED_LIST', 'MORE_LIST', 'APPS_LIST')), 'lists missing'"
-    system formula_opt_bin("python@3.14")/"python3.14", "-c", lists
+    # Started through the bin symlink above, the launcher found the package; its lists must be installed with it.
+    lists = "import sys; sys.path.insert(0, '#{libexec}/src'); from fuck_data_brokers import registry; " \
+            "assert all(p.exists() for p in (registry.BUNDLED_LIST, registry.MORE_LIST, registry.APPS_LIST)), " \
+            "'lists missing'"
+    system formula_opt_bin("python@3.14")/"python3.14", "-I", "-c", lists
   end
 end
