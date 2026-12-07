@@ -3,8 +3,8 @@ class FuckDataBrokers < Formula
 
   desc "Make data brokers delete you: deletion letters, reply reading and chasing"
   homepage "https://github.com/gary23w/f-ck_data_brokers"
-  url "https://files.pythonhosted.org/packages/49/7e/cbe07bca602374546d3041e48e53cdfad5e486817483c9ea9eabf424f9bd/fuck_data_brokers-1.0.0.post202612061230.tar.gz"
-  sha256 "9537885df8c36ae8c281baebc65c7df7ad12b1cdff59e555074dab8701b6be09"
+  url "https://files.pythonhosted.org/packages/61/c2/15260d62ecf51d05d72f8e654e2e9fbca6032f0dab20c60b339f4c8f7b14/fuck_data_brokers-1.0.0.post202612071255.tar.gz"
+  sha256 "392567160ce5d42d9e734394b0a9b2cc5d637842877828c705da3dacff87af87"
   license "MIT"
 
   depends_on "python@3.14"
